@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     bedrock_model_id: str = "anthropic.claude-3-5-haiku-20241022-v1:0"
     aws_region: str = "us-east-1"
     location_calculator: str | None = None   # Amazon Location route calculator name; None: haversine estimate
-    replan_timeout_s: float = 60.0           # PRD: a replan completes in under 60 seconds
+    replan_timeout_s: float = 60.0           # Requirement: a replan completes in under 60 seconds
 
 
 @lru_cache

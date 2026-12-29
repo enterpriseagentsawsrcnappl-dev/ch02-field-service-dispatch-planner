@@ -25,8 +25,7 @@ app = FastAPI(
     title="Field Service Dispatch Planner (ch02)",
     version="0.1.0",
     description="A planning agent builds a day of technician visits from skills, shifts and travel time, "
-                "replans on job changes, and publishes only after dispatcher approval. "
-                "PRD: PRD-CH02-FIELD-SERVICE-DISPATCH-PLANNER.",
+                "replans on job changes, and publishes only after dispatcher approval.",
 )
 
 SKILL = Literal["electrical", "gas", "water"]

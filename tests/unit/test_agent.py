@@ -27,7 +27,7 @@ def _day_store(offset: int, n: int = 50) -> MemoryStore:
 
 
 def test_fifty_job_days_need_no_manual_edit_for_at_least_90_percent_of_plans():
-    # PRD acceptance: at least 90% of plans need no manual edit. Ten synthetic 50-job days.
+    # Acceptance: at least 90% of plans need no manual edit. Ten synthetic 50-job days.
     days = 10
     clean = 0
     for k in range(days):

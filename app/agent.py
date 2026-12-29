@@ -1,6 +1,6 @@
 """Dispatch planning agent as a LangGraph StateGraph (plan, act, observe).
 
-The PRD has a workflow and an approval gate, so it is a graph:
+The workflow has an approval gate, so it is a graph:
 
   START --(mode=draft)--> load -> plan -> validate --(valid)--> store_draft -> END
                                               |

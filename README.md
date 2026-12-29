@@ -4,9 +4,53 @@ A planning agent for a utilities field-service depot. It builds a day of technic
 shifts, job priority and travel time, explains the order it chose for each visit, replans when a job is
 added, cancelled or moved, and publishes a plan only after a dispatcher approves it.
 
-PRD: [PRD-CH02-FIELD-SERVICE-DISPATCH-PLANNER](../../../PRDs/PRD-CH02-FIELD-SERVICE-DISPATCH-PLANNER.md)
-
 All jobs, technicians and addresses are synthetic. No GPS data is used.
+
+## Architecture and flow diagrams
+
+Full diagrams, each with a short description, are in `docs/`: [architecture](docs/architecture.md), [request flow](docs/request-flow.md), [agentic flow](docs/agentic-flow.md), [MCP and agent invocations](docs/mcp-agent-invocations.md).
+
+```mermaid
+flowchart LR
+  API["REST API app/main.py"] --> Planner["DispatchPlanner app/agent.py LangGraph"]
+  MCP["MCP server app/mcp_server.py"] --> Planner
+  Planner --> Tools["app/tools.py"]
+  Tools --> Store["app/store.py Store"]
+  Planner --> Model["app/llm.py PlanningModel"]
+```
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant API as app/main.py
+  participant P as DispatchPlanner
+  C->>API: POST /v1/plans with X-Account-Id and date
+  API->>P: draft(depot_id, date)
+  P-->>API: draft_stored or invalid
+  API-->>C: RunOut with trace
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Load
+  Load --> Plan
+  Plan --> Validate
+  Validate --> StoreDraft: no problems
+  Validate --> Invalid: problems
+  StoreDraft --> [*]
+  Invalid --> [*]
+```
+
+```mermaid
+sequenceDiagram
+  participant H as MCP host
+  participant MCP as app/mcp_server.py
+  participant P as DispatchPlanner
+  H->>MCP: plan.draft(depot_id, date)
+  MCP->>P: draft, each tool checked against TOOL_PERMISSIONS
+  P-->>MCP: status and trace
+  MCP-->>H: result
+```
 
 ## Architecture
 
@@ -16,7 +60,7 @@ REST / MCP  ->  tools.py (plain functions, TOOL_PERMISSIONS per tool)
                   save_plan_draft (versioned, never overwritten), approve_plan, publish_plan (refuses unless approved),
                   replay_plan (recomputes a version from its stored input snapshot)
                        ^
-agent.py  DispatchPlanner: a LangGraph StateGraph (the PRD has a workflow and an approval gate)
+agent.py  DispatchPlanner: a LangGraph StateGraph (it has a workflow and an approval gate)
 
   START --(mode=draft)--> load -> plan -> validate --(valid)--> store_draft -> END
                                               +--(problems)--> END         (invalid plan is never stored)
@@ -97,12 +141,12 @@ publish call then returned `published`.
 
 ## Not exercised
 
-- Amazon Bedrock Agents: the PRD names Bedrock Agents for planning. This project uses LangGraph and a
+- Amazon Bedrock Agents: Bedrock Agents is an AWS option for planning. This project uses LangGraph and a
   local ordering model. `BedrockModel` (Converse) is code only and was not called.
 - AWS Lambda (action group), Amazon EventBridge (job-change events arrive at the REST route, not EventBridge),
   Amazon DynamoDB (PostgreSQL stands in).
 - Amazon Location Service: `LocationEstimator` is code only; the offline run uses the haversine estimate.
 - The replan timing is measured on a 50-job day offline, not on AWS.
-- Real GPS tracking is out of scope in the PRD.
+- Real GPS tracking is out of scope.
 - The AWS deployment and the acceptance runs in an AWS account.
 - Production readiness is not claimed.
