@@ -1,0 +1,24 @@
+# Local stack: the API plus PostgreSQL 16 with pgvector (local-only demo password).
+# Run: docker compose up --build   then open http://localhost:19002/docs
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: dispatch
+      POSTGRES_PASSWORD: dispatch-local
+      POSTGRES_DB: dispatch
+    ports: ["25002:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dispatch -d dispatch"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DISPATCH_DATABASE_URL: postgresql://dispatch:dispatch-local@postgres:5432/dispatch
+      DISPATCH_MODEL_PROVIDER: offline
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["19002:8000"]
